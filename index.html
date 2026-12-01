@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root {
+      --bg: var(--tg-theme-bg-color, #fff);
+      --card: var(--tg-theme-secondary-bg-color, #f7f8fa);
+      --text: var(--tg-theme-text-color, #000);
+      --hint: var(--tg-theme-hint-color, #8a94a6);
+      --accent: var(--tg-theme-button-color, #2481cc);
+      --accent-text: var(--tg-theme-button-text-color, #fff);
+      --border: var(--tg-theme-hint-color, #e0e3e8);
+      --danger: #ff4d5b;
+    }
+    body {
+      margin: 0;
+      padding: 8px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    .container { max-width: 600px; margin: 0 auto; }
+    h1, h2 { margin: 0; font-weight: 700; line-height: 1.2; }
+    h1 { font-size: 22px; margin-bottom: 16px; }
+    h2 { font-size: 16px; color: var(--text); }
+    
+    /* Calendar */
+    .calendar-header {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 12px;
+    }
+    .date-display {
+      font-size: 16px; font-weight: 600;
+    }
+    .nav-btn {
+      background: transparent; border: 1px solid var(--border);
+      padding: 8px 12px; border-radius: 12px;
+      color: var(--text); font-size: 14px; font-weight: 600;
+      cursor: pointer;
+    }
+    .nav-btn:active { background: rgba(0,0,0,0.04); }
+
+    /* Stats */
+    .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 20px; }
+    .stat-card {
+      background: var(--card); padding: 16px; border-radius: 20px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.06);
+    }
+    .stat-label { font-size: 12px; color: var(--hint); text-transform: uppercase; letter-spacing: 0.5px; }
+    .stat-value { font-size: 28px; font-weight: 700; line-height: 1.1; }
+
+    /* Sections */
+    .section-title {
+      font-size: 14px; font-weight: 600; color: var(--text);
+      margin: 24px 0 12px 0; display: flex; align-items: center; gap: 10px;
+    }
+    
+    /* Workout List */
+    .workout-list { display: flex; flex-direction: column; gap: 12px; }
+    .workout-item {
+      background: var(--card); padding: 16px; border-radius: 20px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.04); border: 1px solid var(--border);
+    }
+    .workout-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px; }
+    .workout-name { font-size: 16px; font-weight: 600; }
+    .workout-muscles { font-size: 12px; color: var(--hint); }
+    
+    .progress-bar-bg {
+      height: 6px; background: #eef1f5; border-radius: 6px; overflow: hidden;
+      margin-bottom: 12px;
+    }
+    .progress-bar-fill {
+      height: 100%; background: var(--accent); width: 0%; transition: width 0.3s ease;
+    }
+    
+    .sets-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 12px; }
+    .set-box {
+      background: #fff; padding: 8px; border-radius: 12px;
+      font-size: 14px; font-weight: 600; text-align: center;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.04);
+    }
+    .set-box.done { color: var(--accent); }
+    .set-box.missed { color: var(--danger); }
+
+    /* Controls */
+    .controls { display: flex; gap: 8px; margin-top: 12px; }
+    button {
+      flex: 1; border: none; padding: 14px; border-radius: 16px;
+      font-size: 16px; font-weight: 600; color: var(--accent-text);
+      background: var(--accent); box-shadow: 0 4px 12px rgba(36,129,204,0.25);
+      cursor: pointer;
+    }
+    button:active { transform: scale(0.98); }
+    .btn-outline {
+      background: transparent; color: var(--text); border: 1px solid var(--border);
+      box-shadow: none;
+    }
+    .btn-outline:active { background: rgba(0,0,0,0.04); }
+
+    /* Forms */
+    .form-block {
+      background: var(--card); padding: 16px; border-radius: 20px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+    }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+    input {
+      padding: 12px; border-radius: 12px; border: 1px solid var(--border);
+      background: #fff; font-size: 14px;
+    }
+    
+    /* History View */
+    .history-item {
+      background: var(--card); padding: 12px; border-radius: 16px;
+      margin-bottom: 12px; border: 1px solid var(--border);
+    }
+    .history-date { font-size: 14px; font-weight: 600; margin-bottom: 8px; color: var(--text); }
+    .history-ex { margin-bottom: 8px; }
+    .history-ex-name { font-size: 14px; font-weight: 600; display: block; }
+    .history-sets { font-size: 13px; color: var(--hint); }
+    .history-tonnage { font-size: 13px; color: var(--accent); font-weight: 600; margin-top: 4px; }
+
+    .note { font-size: 12px; color: var(--hint); line-height: 1.4; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border); }
+    .empty { text-align: center; padding: 40px 16px; color: var(--hint); background: var(--card); border-radius: 20px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Calendar Header -->
+    <div class="calendar-header">
+      <h1>Тренировки</h1>
+      <button class="nav-btn" onclick="changeDay(-1)">‹</button>
+      <span class="date-display" id="display-date">Загрузка...</span>
+      <button class="nav-btn" onclick="changeDay(1)">›</button>
+    </div>
+
+    <!-- Stats -->
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-label">Тоннаж дня</div>
+        <div class="stat-value" id="stat-tonnage">0</div>
+        <div class="stat-sub">кг × повторы × подходы</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Упражнений</div>
+        <div class="stat-value" id="stat-exercises">0</div>
+        <div class="stat-sub">сегодня</div>
+      </div>
+    </div>
+
+    <!-- Tabs Logic handled in JS -->
+    <div id="main-view">
+      <!-- Today's Plan -->
+      <div class="section-title">
+        <span>План на день</span>
+        <button class="btn-outline" style="padding: 6px 12px; font-size: 12px;" onclick="addExercise()">+</button>
+      </div>
+      <div id="workout-list" class="workout-list">
+        <!-- Cards -->
+      </div>
+
+      <div class="section-title">Быстрое добавление</div>
+      <div class="form-block">
+        <div class="form-row">
+          <input type="text" id="add-name" placeholder="Жим штанги лёжа">
+          <input type="text" id="add-muscles" placeholder="Грудь, трицепс">
+        </div>
+        <div class="form-row">
+          <input type="number" id="add-weight" placeholder="Вес, кг">
+          <input type="number" id="add-reps" placeholder="Повторы">
+        </div>
+        <button onclick="saveExercise()" style="width: 100%;">Добавить упражнение</button>
+      </div>
+    </div>
+
+    <div id="history-view" style="display:none;">
+      <!-- History List -->
+      <div class="section-title">История тренировок</div>
+      <div id="history-list">
+        <!-- History Items -->
+      </div>
+      <button class="btn-outline" style="width: 100%; margin-top: 16px;" onclick="toggleView()">Вернуться к плану</button>
+    </div>
+
+    <div class="note">Данные сохраняются в браузере. Для сброса — очистить кэш.</div>
+  </div>
+
+  <script>
+    const tg = window.Telegram.WebApp;
+    tg.ready();
+    tg.expand();
+
+    const LS_KEY = 'tg-fitness-v2';
+    let currentDate = new Date();
+
+    function formatDate(date) {
+      const options = { day: 'numeric', month: 'long' };
+      return date.toLocaleDateString('ru-RU', options);
+    }
+
+    function getDateKey(date) {
+      return date.toISOString().split('T'); // YYYY-MM-DD
+    }
+
+    function loadData() {
+      const raw = localStorage.getItem(LS_KEY);
+      return raw ? JSON.parse(raw) : {};
+    }
+
+    function saveData(data) {
+      localStorage.setItem(LS_KEY, JSON.stringify(data));
+      render();
+    }
+
+    function changeDay(delta) {
+      currentDate.setDate(currentDate.getDate() + delta);
+      render();
+    }
+
+    function toggleView() {
+      const main = document.getElementById('main-view');
+      const hist = document.getElementById('history-view');
+      main.style.display = main.style.display === 'none' ? 'block' : 'none';
+      hist.style.display = hist.style.display === 'none' ? 'block' : 'none';
+      if (hist.style.display === 'block') renderHistory();
+    }
+
+    function render() {
+      const data = loadData();
+      const dateKey = getDateKey(currentDate);
+      const exercises = data[dateKey] || ;
+      
+      document.getElementById('display-date').innerText = formatDate(currentDate);
+      
+      const list = document.getElementById('workout-list');
+      const tonnageEl = document.getElementById('stat-tonnage');
+      const exercisesEl = document.getElementById('stat-exercises');
+
+      let tonnage = 0;
+      list.innerHTML = '';
+
+      if (exercises.length === 0) {
+        list.innerHTML = '<div class="empty">Нет упражнений на этот день. Добавьте первое!</div>';
+      } else {
+        exercises.forEach((ex, idx) => {
+          let totalWeight = 0;
+          ex.sets.forEach(s => totalWeight += s.weight * s.reps);
+          tonnage += totalWeight;
+
+          const done = ex.sets.filter(s => s.done).length;
+          const total = ex.sets.length;
+          const percent = total > 0 ? Math.round((done / total) * 100) : 0;
+
+          const item = document.createElement('div');
+          item.className = 'workout-item';
+          item.innerHTML = `
+            <div class="workout-header">
+              <div>
+                <div class="workout-name">\${ex.name}</div>
+                <div class="workout-muscles">\${ex.muscles || ''}</div>
+              </div>
+              <button class="btn-outline" style="padding: 4px 8px; font-size: 12px;" onclick="removeExercise('${dateKey}', ${idx})">×</button>
+            </div>
+            <div class="progress-bar-bg">
+              <div class="progress-bar-fill" style="width: \${percent}%"></div>
+            </div>
+            <div class="sets-grid">
+              \${ex.sets.map((s, sIdx) => `
+                <div class="set-box \${s.done ? 'done' : 'missed'}">
+                  ${s.weight} кг × ${s.reps}
+                  <div style="font-size: 10px; margin-top: 2px; opacity: 0.7;">
+                    \${s.done ? '✓' : '○'}
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+            <div class="controls">
+              <button onclick="toggleSet('${dateKey}', ${idx}, \${ex.sets.length - 1})">Отметить</button>
+              <button class="btn-outline" onclick="addSet('${dateKey}', ${idx})">+ Подход</button>
+            </div>
+          `;
+          list.appendChild(item);
+        });
+      }
+
+      tonnageEl.innerText = tonnage.toLocaleString('ru-RU');
+      exercisesEl.innerText = exercises.length;
+    }
+
+    function renderHistory() {
+      const data = loadData();
+      const list = document.getElementById('history-list');
+      list.innerHTML = '';
+
+      // Get all dates, sort descending
+      const dates = Object.keys(data).sort().reverse();
+      
+      if (dates.length === 0) {
+        list.innerHTML = '<div class="empty">История пуста</div>';
+        return;
+      }
+
+      dates.forEach(dateKey => {
+        const exercises = data[dateKey];
+        let totalTonnage = 0;
+        
+        exercises.forEach(ex => {
+          ex.sets.forEach(s => totalTonnage += s.weight * s.reps);
+        });
+
+        const dateObj = new Date(dateKey);
+        const dateStr = dateObj.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' });
+
+        const item = document.createElement('div');
+        item.className = 'history-item';
+        item.innerHTML = `
+          <div class="history-date">${dateStr} <span style="color:var(--hint); font-size:12px">(${exercises.length} уп.)</span></div>
+          \${exercises.map(ex => {
+            const setsStr = ex.sets.map(s => `${s.weight}кг×${s.reps}`).join(', ');
+            return `
+              <div class="history-ex">
+                <span class="history-ex-name">\${ex.name}</span>
+                <div class="history-sets">\${setsStr}</div>
+                <div class="history-tonnage">Тоннаж: \${ex.sets.reduce((acc, s) => acc + (s.weight * s.reps), 0)} кг</div>
+              </div>
+            `;
+          }).join('')}
+          <div style="border-top: 1px solid var(--border); margin: 8px 0; padding-top: 8px; color: var(--hint); font-size: 12px;">
+            Всего за день: \${totalTonnage.toLocaleString('ru-RU')} кг
+          </div>
+        `;
+        list.appendChild(item);
+      });
+    }
+
+    function addExercise() {
+      const name = prompt('Название упражнения:');
+      const muscles = prompt('Мышцы (через запятую):');
+      const weight = +prompt('Вес (кг):');
+      const reps = +prompt('Повторы:');
+      if (!name || !weight || !reps) return;
+
+      const data = loadData();
+      const dateKey = getDateKey(currentDate);
+      if (!data[dateKey]) data[dateKey] = ;
+      
+      data[dateKey].push({
+        name, muscles,
+        sets: [{ weight, reps, done: false }]
+      });
+      saveData(data);
+    }
+
+    function saveExercise() {
+      const name = document.getElementById('add-name').value;
+      const muscles = document.getElementById('add-muscles').value;
+      const weight = +document.getElementById('add-weight').value;
+      const reps = +document.getElementById('add-reps').value;
+      if (!name || !weight || !reps) return alert('Заполните все поля');
+
+      const data = loadData();
+      const dateKey = getDateKey(currentDate);
+      if (!data[dateKey]) data[dateKey] = ;
+
+      data[dateKey].push({
+        name, muscles,
+        sets: [{ weight, reps, done: false }]
+      });
+      saveData(data);
+
+      document.getElementById('add-name').value = '';
+      document.getElementById('add-muscles').value = '';
+      document.getElementById('add-weight').value = '';
+      document.getElementById('add-reps').value = '';
+    }
+
+    function removeExercise(dateKey, idx) {
+      if (!confirm('Удалить упражнение?')) return;
+      const data = loadData();
+      data[dateKey].splice(idx, 1);
+      saveData(data);
+    }
+
+    function toggleSet(dateKey, exIdx, setIdx) {
+      const data = loadData();
+      const ex = data[dateKey][exIdx];
+      if (ex.sets[setIdx]) {
+        ex.sets[setIdx].done = !ex.sets[setIdx].done;
+        saveData(data);
+      }
+    }
+
+    function addSet(dateKey, exIdx) {
+      const weight = +prompt('Вес (кг):');
+      const reps = +prompt('Повторы:');
+      if (!weight || !reps) return;
+
+      const data = loadData();
+      data[dateKey][exIdx].sets.push({ weight, reps, done: false });
+      saveData(data);
+    }
+
+    // Initial render
+    render();
+  </script>
+</body>
+</html>
